@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""Show that a test guards one piece of code: mutate it, run the test, restore it.
+
+    guard-probe --file src/main.ts --old ' && !disputed && ' --new ' && ' \\
+        --expect 'rejected report' -- npx vitest run src/cycle.spec.ts
+
+Probes run one at a time: a second probe waits for the first, since each one's
+test would otherwise run against the other's mutant.
+
+Exit 0: killed (the command failed, and every --expect pattern names a failure).
+Exit 1: SURVIVED (the command passed), or killed by the wrong test.
+Exit 2: the probe proves nothing: baseline red, --old not found exactly once,
+        or the file did not restore.
+"""
+
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+# A probe killed by SIGKILL skips its finally block; the next one restores from here.
+MARKERS = (
+    Path(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()) / "guard-probe"
+)
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
+FAILURE_LINE = re.compile(r"FAIL|×|✗|✘|Error")
+
+
+def main() -> int:
+    args = parse_args()
+    MARKERS.mkdir(parents=True, exist_ok=True)
+    # The kernel frees the lock when its holder dies; a marker found under it is stale.
+    lock = (MARKERS / "lock").open("w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        print("guard-probe: waiting for another probe to finish", file=sys.stderr)
+        fcntl.flock(lock, fcntl.LOCK_EX)
+    recover_leftovers()
+    target = Path(args.file).resolve()
+    original = target.read_bytes()
+    text = original.decode("utf-8")
+    if (count := text.count(args.old)) != 1:
+        return report(
+            2, f"--old occurs {count} times in {args.file}; it must occur once"
+        )
+
+    baseline = run(args.command)
+    if baseline.returncode != 0:
+        return report(
+            2, "baseline red: the command fails without the mutant", baseline.stdout
+        )
+
+    marker = write_marker(target, original)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    signal.signal(signal.SIGHUP, lambda *_: sys.exit(129))
+    try:
+        target.write_text(text.replace(args.old, args.new), encoding="utf-8")
+        mutated = run(args.command)
+    finally:
+        target.write_bytes(original)
+        marker.unlink()
+    if (
+        hashlib.sha256(target.read_bytes()).digest()
+        != hashlib.sha256(original).digest()
+    ):
+        return report(2, f"{args.file} did not restore; check it by hand")
+
+    failures = [
+        line for line in mutated.stdout.splitlines() if FAILURE_LINE.search(line)
+    ]
+    label = args.label or f"{args.old.strip()!r} -> {args.new.strip()!r}"
+    if mutated.returncode == 0:
+        return report(1, f"SURVIVED: {label}")
+    missing = [
+        p for p in args.expect if not any(re.search(p, line) for line in failures)
+    ]
+    if missing:
+        return report(
+            1,
+            f"killed by the wrong test: {label}; no failure matches {missing}",
+            mutated.stdout,
+        )
+    return report(0, f"killed: {label}", "\n".join(failures[-10:]))
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("--file", required=True)
+    parser.add_argument(
+        "--old", required=True, help="text to replace; must occur exactly once"
+    )
+    parser.add_argument("--new", required=True, help="replacement; empty deletes --old")
+    parser.add_argument(
+        "--expect",
+        action="append",
+        default=[],
+        help="regex a failure line must match; repeatable",
+    )
+    parser.add_argument("--label", help="name for the mutant in the verdict")
+    parser.add_argument("command", nargs=argparse.REMAINDER)
+    args = parser.parse_args()
+    if args.command[:1] == ["--"]:
+        args.command = args.command[1:]
+    if not args.command:
+        parser.error("give the test command after --")
+    return args
+
+
+def run(command: list[str]) -> subprocess.CompletedProcess[str]:
+    result = subprocess.run(
+        command,
+        check=False,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
+    result.stdout = ANSI.sub("", result.stdout)
+    return result
+
+
+def write_marker(target: Path, original: bytes) -> Path:
+    marker = MARKERS / (hashlib.sha256(str(target).encode()).hexdigest()[:16] + ".json")
+    marker.write_text(
+        json.dumps({"path": str(target), "original": original.decode("utf-8")})
+    )
+    return marker
+
+
+def recover_leftovers() -> None:
+    for marker in MARKERS.glob("*.json"):
+        saved = json.loads(marker.read_text())
+        Path(saved["path"]).write_text(saved["original"], encoding="utf-8")
+        marker.unlink()
+        print(
+            f"guard-probe: restored {saved['path']} from a probe that was killed",
+            file=sys.stderr,
+        )
+
+
+def report(code: int, verdict: str, detail: str = "") -> int:
+    print(verdict)
+    if detail:
+        print(detail[-4000:])
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())
