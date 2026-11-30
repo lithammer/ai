@@ -18,10 +18,14 @@ no longer have a job.
    inline and test comments included; ignore generated files.
 3. Follow prose references to files, symbols, constants, prompts, fixtures, or
    source-of-truth docs before judging terminology or cross-file claims.
-4. Read nearby unchanged text and referenced artifacts to learn the local voice.
-5. Name the rule behind each finding, then sweep every changed comment against
+4. Check each added or restored ADR against the project's criteria. Where
+   the project has no criteria, look for a hard-to-reverse decision whose
+   trade-off needs explaining. For material that belongs in an existing ADR
+   or owning doc, name the destination and list references to update.
+5. Read nearby unchanged text and referenced artifacts to learn the local voice.
+6. Name the rule behind each finding, then sweep every changed comment against
    that rule and report every instance it catches.
-6. Report findings first, ordered by how much they hurt reader trust or clarity.
+7. Report findings first, ordered by how much they hurt reader trust or clarity.
 
 ## What To Flag
 
