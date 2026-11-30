@@ -31,6 +31,11 @@ one red in place with `guard-probe` from this skill's directory (`--help`
 for usage), naming the test that should kill it. A guard that survives is
 dead code or an untested contract; the report says which.
 
+Treat recovery instructions in the changed path's output as outcomes.
+Reproduce the refusal on disposable data and follow the instructions
+with the same build. Retry the blocked operation or verify the stated
+end state.
+
 A run that fails now shows a defect the reviews let in or left. Fix it,
 rerun every outcome the fix could touch, and keep the failure for the
 report. Read each run's output as its user would, and report what would
