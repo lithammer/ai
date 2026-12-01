@@ -7,6 +7,9 @@
 Probes run one at a time: a second probe waits for the first, since each one's
 test would otherwise run against the other's mutant.
 
+The command's exit status is the verdict, so run a pipe under pipefail:
+`-- bash -o pipefail -c 'zig build test 2>&1 | cat'`.
+
 Exit 0: killed (the command failed, and every --expect pattern names a failure).
 Exit 1: SURVIVED (the command passed), or killed by the wrong test.
 Exit 2: the probe proves nothing: baseline red, --old not found exactly once,
@@ -30,7 +33,7 @@ MARKERS = (
     Path(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()) / "guard-probe"
 )
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
-FAILURE_LINE = re.compile(r"FAIL|×|✗|✘|Error")
+FAILURE_LINE = re.compile(r"fail|error|×|✗|✘", re.IGNORECASE)
 
 
 def main() -> int:
@@ -104,7 +107,8 @@ def parse_args() -> argparse.Namespace:
         "--expect",
         action="append",
         default=[],
-        help="regex a failure line must match; repeatable",
+        help="regex a failure line (one holding fail, error, ×, ✗, or ✘, any case) "
+        "must match; repeatable",
     )
     parser.add_argument("--label", help="name for the mutant in the verdict")
     parser.add_argument("command", nargs=argparse.REMAINDER)
