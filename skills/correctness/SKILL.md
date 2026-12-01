@@ -29,9 +29,13 @@ argument-hint: "[target]"
    pre-existing, and your recommendation with its reason, and wait for
    the person to accept or decline it. Open each with one case in the
    person's words: what someone does, what happens now, and what the
-   fix changes.
+   fix changes. Show a fix that sets a product rule as a table of its
+   cases against the sides it touches, each case run until the state
+   stops changing.
    List the refuted ones in a line each with the code the verifier
-   cites, so the person can overrule it. Apply the accepted ones.
+   cites, so the person can overrule it. Apply the accepted ones; for
+   each rule a fix replaces, find every comment, doc, and message that
+   states the old rule, and correct it.
 7. End with the findings by axis, sorted by file and line, which you
    applied, and the decisions they leave the person, each with your
    recommendation.
