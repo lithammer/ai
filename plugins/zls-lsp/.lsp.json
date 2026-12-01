@@ -4,6 +4,9 @@
     "extensionToLanguage": {
       ".zig": "zig",
       ".zon": "zig"
+    },
+    "initializationOptions": {
+      "enable_build_on_save": true
     }
   }
 }
