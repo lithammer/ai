@@ -14,7 +14,7 @@
     "mattpocock-skills": {
       "url": "https://github.com/mattpocock/skills.git",
       "branch": "main",
-      "revision": "4ae2317ddb22b046e26455e4f9c9b3aaaf62212d"
+      "revision": "fe3b143d813e0d9f0b22531e4e4c5f239745d643"
     }
   },
   "skills": {
@@ -28,7 +28,7 @@
       "patches": [
         "vendor/patches/ask-matt.patch"
       ],
-      "recipeSha256": "213bf3a1364575dd26cf3eb3bff939908b8ecfb042c0b6c3a150565e061fcf5c",
+      "recipeSha256": "2ce07f5b9953cc329769aa4140447252940e0a680af1d60dd6db195304e532c2",
       "outputSha256": "dc6d4eed20b134d1c7efd401f01c7be1976e42b427c51ae73df2469e42309ec1"
     },
     "implement": {
@@ -37,13 +37,13 @@
       "patches": [
         "vendor/patches/implement.patch"
       ],
-      "recipeSha256": "ec2d75a7c7a262ae34acaeae238bdd6df62280dc9e71c39ecc52adc9de6c5bea",
-      "outputSha256": "f878ea74efeff6c1d16047cac922d4b60909c6517ee754e1e492de1a4fc52c04"
+      "recipeSha256": "a1734dedc33c68713483207ee838a2ae24b23518a53fb6f948b65c5a8aca0b55",
+      "outputSha256": "44ff5cb9b8c1ee3cb52a98008e237c8767c7c19f48a71e3801ed2873ac403fa2"
     },
     "implement-review": {
       "repository": "mattpocock-skills",
       "source": "skills/engineering/code-review",
-      "recipeSha256": "23057fa5c96fcca5faccaa7525b7418965f605f137f56bc6d1db88a61810209e",
+      "recipeSha256": "c19cdbf84f0cf02e38a83769e5ae7627f5e808889191f098ec2010bd8e40a36e",
       "outputSha256": "bf9d77c29eaa863350c216f6a24383503e51d9e018b86d64c9b3afadb3de7fb4"
     },
     "implement-spec": {
@@ -52,7 +52,7 @@
       "patches": [
         "vendor/patches/implement-spec.patch"
       ],
-      "recipeSha256": "cabf21d44ec525c1e0003a257a6caa935c1d342eb83f045e8031a761483ab6b3",
+      "recipeSha256": "26f921eb5d2558ecec2c10bcb67f57a99cdaf6a951790f359ef237824f6af16c",
       "outputSha256": "c258749e591d18e5e445dae2bb474f1f84c1334b9b22c183174263f1b1b7ff1d"
     },
     "self-review": {
@@ -74,7 +74,7 @@
       "patches": [
         "vendor/patches/tdd.patch"
       ],
-      "recipeSha256": "d49b24c110f9dee779efb42a6bbd1ee740f95e060a770de0038bf420ba959c1c",
+      "recipeSha256": "d05722a4772bfe2e9e8ce4e789ea97c2bedcb347e9fda6797e4fbc5ab1783a4a",
       "outputSha256": "974e1bd78b5be7facf8ec5e9e3bb60adb5062a2bb1b9e408935e282c69e0c519"
     },
     "zero-tech-debt": {
@@ -83,8 +83,8 @@
       "patches": [
         "vendor/patches/zero-tech-debt.patch"
       ],
-      "recipeSha256": "bb21a42372ccca23c7e738748a25086fb9f69a361610d60ac77a8bc5a9ef35f3",
-      "outputSha256": "3393e6d1e97bbd82b4bd4e2be8350177c1766f70daccb6e74fdfb17f2fc4cfb5"
+      "recipeSha256": "7089b760f0f300d5e6a06d5d784115f9b5bfa77511fa86d08d97fdb21d401dd0",
+      "outputSha256": "cd7a7dd107842074a5b4b8bf03630d176aa61a9746f1e8fd8a5c123b3c31dd20"
     }
   }
 }

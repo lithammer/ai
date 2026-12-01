@@ -1,5 +1,5 @@
 --- a/SKILL.md
 +++ b/SKILL.md
-@@ -13 +13 @@
--Once done, call the Skill tool with "code-review" to review the work.
-+Once done, call the Skill tool with "implement-review" to review the work.
+@@ -17 +17 @@
+-Then call the Skill tool with "code-review" to review the work. Commit any fixes on top.
++Then call the Skill tool with "implement-review" to review the work. Commit any fixes on top.
