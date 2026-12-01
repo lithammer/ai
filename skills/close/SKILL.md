@@ -52,9 +52,11 @@ changing nearby code for another reason, could bring it back. A defect
 the reviews or these runs found is a mistake already made once; weigh
 each first. Prefer a form that does not share your reading of the
 outcomes: a walk of every reachable state, generated inputs, or the base
-as the oracle. Propose every test that meets this, each on its own line:
-the contract, the incidental edit that would break it, and how you
-verified it now.
+as the oracle. A random walk or generated inputs hold a guard only once
+`guard-probe` shows the test killing it; where the guard survives, the
+state is too rare to reach, so add a case that reaches it directly.
+Propose every test that meets this, each on its own line: the contract,
+the incidental edit that would break it, and how you verified it now.
 
 A shim, code that bridges data or callers about to age out, such as a
 fill-in for records saved before a recent format change, gets a

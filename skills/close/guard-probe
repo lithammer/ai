@@ -91,7 +91,13 @@ def main() -> int:
             f"killed by the wrong test: {label}; no failure matches {missing}",
             mutated.stdout,
         )
-    return report(0, f"killed: {label}", "\n".join(failures[-10:]))
+    return report(0, f"killed: {label}", "\n".join(named(failures)[-10:]))
+
+
+def named(failures: list[str]) -> list[str]:
+    """The failure lines that name a test: runners indent the stack traces
+    under them, whose lines hold "error" too (Zig: `return error.X`)."""
+    return [line for line in failures if not line[:1].isspace()] or failures
 
 
 def parse_args() -> argparse.Namespace:
