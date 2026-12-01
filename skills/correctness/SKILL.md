@@ -40,7 +40,8 @@ Give every reviewer the Scope, Evidence, and Report sections and its own
 axis sections, copied verbatim, plus the review target and the ticket.
 Give each Behavior reviewer the paragraph under Behavior as well, and
 the Contract reviewer the path of the user-level instruction file your
-harness loads. Add nothing of your own reading.
+harness loads. Give every reviewer each ruling the person already made
+on this change, as they made it. Add nothing of your own reading.
 
 Draft each fix where the defect's cause lives, and recommend toward the
 best result the change can leave behind. Accept a fix that keeps the
@@ -51,7 +52,8 @@ when in doubt, accept.
 
 Review the axes your task names. Work independently: trace each finding
 in the code and give the verifier a trigger it can replay. Leave new
-repros and test runs to the verifier.
+repros and test runs to the verifier. A ruling the person already made
+is settled; leave it out.
 
 ## Evidence
 
