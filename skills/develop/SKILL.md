@@ -51,8 +51,14 @@ replace it. Take one scenario per outcome that a plausible mistake turns
 red, with its expected result from the outcomes, reviewed examples, or a
 trusted reference. For a fix, show it red on the base first. Read each
 run's output as its user would, and report what would surprise them,
-even where the outcome passes. Fix defects the runs expose, name each outcome no run could show and why, and delete
-the throwaway code.
+even where the outcome passes. Fix defects the runs expose and name each
+outcome no run could show and why.
+
+Before deleting the throwaway code, save the exact command and a short,
+sanitized output excerpt for the handoff. Include the base revision and,
+where relevant, whether the backend was live or scripted. Keep before and
+after output when the run compares them, so PR preparation can reuse it
+if review leaves the behavior intact. Delete the throwaway code.
 
 A new test encodes your reading of the outcomes, the same reading the
 implementation encodes. Retain one only when the user asks for a test.
@@ -64,8 +70,7 @@ fixes.
 
 Leave the task's edits uncommitted and unstaged unless the user asks
 otherwise. Report briefly; the reviews will change this code, and `close`
-teaches it once they have. Give the outcomes, each with the run that
-showed it as a step to repeat, and what no run could show and why. Then
-the decisions only the user can make, each with the option that leaves the
-best code as your recommendation. End with the next step: review the
-change with shape, then correctness, then close it.
+teaches it once they have. Give the outcomes with their run transcripts.
+Explain what no run could show and why. For each decision only the user
+can make, recommend the option that leaves the best code. End with the
+next step: review the change with shape, then correctness, then close it.
