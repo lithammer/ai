@@ -35,7 +35,10 @@ argument-hint: "[target]"
    List the refuted ones in a line each with the code the verifier
    cites, so the person can overrule it. Apply the accepted ones; for
    each rule a fix replaces, find every comment, doc, and message that
-   states the old rule, and correct it.
+   states the old rule, and correct it. For each deferral the person
+   accepts, record the trigger, effect, and condition for revisiting it on
+   the owning ticket and read the entry back. If there is no owning
+   ticket, include the deferral in the handoff.
 7. End with the findings by axis, sorted by file and line, which you
    applied, and the decisions they leave the person, each with your
    recommendation.
