@@ -28,8 +28,9 @@ that a plausible mistake turns red, with its expected result from the
 outcomes, reviewed examples, or a trusted reference. For a fix, show it
 red on the base first. Where the fix rests on several guards, show each
 one red in place with `guard-probe` from this skill's directory (`--help`
-for usage), naming the test that should kill it. A guard that survives is
-dead code or an untested contract; the report says which.
+for usage). Match the failing test or assertion with `--expect`.
+If the test still passes after breaking the guard, report whether the
+guard is dead code or protects an untested contract.
 
 Treat recovery instructions in the changed path's output as outcomes.
 Reproduce the refusal on disposable data and follow the instructions
@@ -57,6 +58,8 @@ as the oracle. A random walk or generated inputs hold a guard only once
 state is too rare to reach, so add a case that reaches it directly.
 Propose every test that meets this, each on its own line: the contract,
 the incidental edit that would break it, and how you verified it now.
+Record the exact production edit, as a file and replacement or a patch,
+with each proposal.
 
 A shim, code that bridges data or callers about to age out, such as a
 fill-in for records saved before a recent format change, gets a
@@ -79,5 +82,12 @@ teach it, in the report itself.
   base and passing now.
 
 Then what a run broke after the reviews and how you fixed it. Then what no
-run could show and why, which leaves the task open. Then the test
-proposals; write the ones the user picks.
+run could show and why, which leaves the task open. End with the test
+proposals.
+
+## 5. Keep the chosen tests
+
+When the user picks tests, write them. Use the **Prove** section of
+`test-audit` to replay each proposal's mutation against the retained test.
+Confirm that the test catches its mutation and passes after you restore
+production code.

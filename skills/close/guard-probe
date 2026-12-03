@@ -7,11 +7,12 @@
 Probes run one at a time: a second probe waits for the first, since each one's
 test would otherwise run against the other's mutant.
 
-The command's exit status is the verdict, so run a pipe under pipefail:
+Pass --expect to identify the failing test or assertion. When piping test
+output, preserve the command's exit status with pipefail:
 `-- bash -o pipefail -c 'zig build test 2>&1 | cat'`.
 
 Exit 0: killed (the command failed, and every --expect pattern names a failure).
-Exit 1: SURVIVED (the command passed), or killed by the wrong test.
+Exit 1: the command passed or failed without the expected evidence.
 Exit 2: the probe proves nothing: baseline red, --old not found exactly once,
         or the file did not restore.
 """
@@ -112,13 +113,15 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--expect",
         action="append",
-        default=[],
+        required=True,
         help="regex a failure line (one holding fail, error, ×, ✗, or ✘, any case) "
         "must match; repeatable",
     )
     parser.add_argument("--label", help="name for the mutant in the verdict")
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
+    if any(not pattern.strip() for pattern in args.expect):
+        parser.error("--expect must name a nonempty failure pattern")
     if args.command[:1] == ["--"]:
         args.command = args.command[1:]
     if not args.command:
