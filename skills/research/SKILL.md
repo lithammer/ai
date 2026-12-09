@@ -31,7 +31,7 @@ description: Investigate a technical, academic, or open-source question against 
 
 ### 3. Delegate research branches
 
-Split independent branches across sub-agents by default; the main context holds the plan and the synthesis, not the browsing. Good branches include literature, repositories, ecosystem/adoption, and risks. Research a branch inline only when the question is narrow enough that fanning out buys nothing.
+Give a branch to a sub-agent when it is independent of the others and needs enough reading to repay the sub-agent's start-up cost; the main context holds the plan and the synthesis, not the browsing. Good branches include literature, repositories, ecosystem/adoption, and risks. Research a branch inline when the question is narrow enough that fanning out buys nothing.
 
 Tell each sub-agent to return a concise report, not raw browsing logs. Use [SUBAGENT_REPORT_FORMAT.md](./SUBAGENT_REPORT_FORMAT.md) for the report format.
 

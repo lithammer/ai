@@ -8,7 +8,7 @@
 _Researched [YYYY-MM-DD]. [The decision this supports.]_
 
 ## Summary
-[Direct answer in 3-6 bullets]
+[Direct answer in a few bullets: the points the decision turns on]
 
 ## Best sources / candidates
 | Source or option | Why it matters | Evidence | Risks |
