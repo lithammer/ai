@@ -177,7 +177,7 @@ Read the relevant code yourself before classifying. Do not rubber-stamp
 findings just because a reviewer reported them.
 
 For merged reviewers (`runtime-bugs`, `code-quality`), verify the
-axis-summary line is present in the response. If a reviewer skipped the
+axis-summary line is present in the report. If a reviewer skipped the
 axis-summary entirely, treat the dimensions it should have covered as
 unreviewed — note them in the final report under "Skipped reviewers"
 rather than silently accepting partial coverage.

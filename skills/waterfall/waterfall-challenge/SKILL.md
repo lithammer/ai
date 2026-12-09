@@ -84,8 +84,9 @@ The subagent will return its first batch of challenges.
 
 The challenge phase works in rounds, not individual turns. Each round:
 
-1. **Read the challenges.** The subagent returns a numbered list of concerns
-   followed by a `[CONTINUE]` or `[RESOLVED]` marker on its own line.
+1. **Read the challenges.** The subagent returns its report's path and a
+   `[CONTINUE]` or `[RESOLVED]` verdict. Read the numbered concerns from the
+   report.
 2. **Check the marker.** If `[RESOLVED]`, stop the round loop and proceed to
    Step 5. If `[CONTINUE]`, proceed to step 3 below.
 3. **Address each challenge.** For each:
