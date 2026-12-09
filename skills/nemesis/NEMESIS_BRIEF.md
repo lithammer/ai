@@ -27,6 +27,8 @@ Stay on the current branch until one of these holds:
 
 Record the basis for closure, then move to the next branch. Track every
 identified branch so closing one does not end the whole review.
+A plan that holds closes every branch on first reading; an empty review
+is a valid result.
 
 Finish when every identified branch is closed. Stop early if the main
 agent or user asks. Use the closing format and status in
