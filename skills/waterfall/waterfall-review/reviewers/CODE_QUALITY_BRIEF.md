@@ -14,7 +14,7 @@ code shape:
    the repo's own patterns, not an external style guide) and leftover
    development debris that should not be committed.
 
-You MUST consider each axis. Tag every finding with its `axis` field
+Consider each axis. Tag every finding with its `axis` field
 using one of the three names above. End your report with a one-line
 summary of what you considered on each axis, even if no findings — see
 `REVIEWER_REPORT_FORMAT.md`.

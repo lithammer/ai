@@ -122,9 +122,6 @@ the *reviewer* because only one of its axes might apply — the merged
 reviewer handles per-axis applicability internally via its
 axis-summary line.
 
-When in doubt, dispatch the reviewer — the triage step will filter false
-positives.
-
 Keep a note of which reviewers were skipped and why (one line each) — include
 it in the final report under a "Skipped reviewers" heading.
 

@@ -68,7 +68,7 @@ appear as part of an approach, not as a footnote.
 
 Generate a range of approaches. For each, describe:
 
-- The approach in 2-3 sentences.
+- The approach, short enough to compare with the others at a glance.
 - Which files to create, modify, or remove.
 - Trade-offs: what it makes easy, what it makes hard, what risks it
   carries.

@@ -8,7 +8,7 @@ correctness:
 2. **concurrency** — whether the code's correctness still holds when
    multiple threads, tasks, or goroutines touch shared state at once.
 
-You MUST consider each axis. Tag every finding with its `axis` field
+Consider each axis. Tag every finding with its `axis` field
 using one of the two names above. End your report with a one-line
 summary of what you considered on each axis, even if no findings — see
 `REVIEWER_REPORT_FORMAT.md`.
