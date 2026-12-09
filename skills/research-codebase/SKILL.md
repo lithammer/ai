@@ -24,7 +24,8 @@ route to `grill-with-docs` and stop.
 
 ## 2. Investigate
 
-Dispatch a sub-agent for each independent question, so the main context
+Answer a question yourself when a few reads settle it. Dispatch a sub-agent
+for an independent question that needs wide reading, so the main context
 holds the questions and findings, not the reading. Each sub-agent returns
 observations with `path:line`.
 
