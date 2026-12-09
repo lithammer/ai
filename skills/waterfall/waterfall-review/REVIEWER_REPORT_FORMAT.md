@@ -1,6 +1,6 @@
 # Reviewer Report Format
 
-Write the full report to a unique file in shared temporary storage; return only its absolute path and a one-line verdict. The orchestrator reads the file with Read before triage.
+Write the full report to a unique file in shared temporary storage; return only its absolute path and a one-line verdict. The orchestrator reads the file before triage.
 
 If there are no findings, write an empty `<findings></findings>` in the report.
 

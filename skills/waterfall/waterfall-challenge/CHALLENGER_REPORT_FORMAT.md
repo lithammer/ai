@@ -2,7 +2,7 @@
 
 Every round of the challenge produces one report following this structure.
 
-Write the full report to a unique file in shared temporary storage; return only its absolute path and the one-line verdict `[CONTINUE]` or `[RESOLVED]`. The orchestrator reads the file with Read before responding or moving on.
+Write the full report to a unique file in shared temporary storage; return only its absolute path and the one-line verdict `[CONTINUE]` or `[RESOLVED]`. The orchestrator reads the file before responding or moving on.
 
 ## Structure
 

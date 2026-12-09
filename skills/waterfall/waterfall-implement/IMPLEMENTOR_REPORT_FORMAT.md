@@ -1,6 +1,6 @@
 # Implementor Report Format
 
-Write the full report to a unique file in shared temporary storage; return only its absolute path and a one-line verdict (`complete` or `plan-gap`). The orchestrator reads the file with Read before acting on it.
+Write the full report to a unique file in shared temporary storage; return only its absolute path and a one-line verdict (`complete` or `plan-gap`). The orchestrator reads the file before acting on it.
 
 Write one report per increment as a single `<report>` element. The
 orchestrator reads it to decide what to commit and what to flag — so report
