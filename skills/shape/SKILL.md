@@ -18,9 +18,9 @@ argument-hint: "[target]"
    person to accept or decline it. Open each with one case in the
    person's words: what someone does, what happens now, and what the
    counter-draft changes. Apply the accepted ones.
-4. Spawn one reviewer per How axis, in parallel, on the code as it now
-   stands, and give each the Where findings with the person's ruling on
-   each.
+4. Assign one reviewer per How axis to the code as it now stands.
+   Give each the Where findings and the person's ruling on each.
+   Run as many reviewers in parallel as the harness supports.
 5. Apply each How finding whose counter-draft makes the code the change
    works on easier to maintain, preserves behavior, and leaves every
    test in place.

@@ -12,9 +12,10 @@ argument-hint: "[target]"
 1. Diff the review target: the current branch against its merge-base
    with the default branch, plus uncommitted changes, unless the
    invocation names another target.
-2. Spawn five reviewers in parallel: one for Logic and Concurrency, one
-   for State, one for Lifecycle, one for Regression, and one for the
-   Contract axes, leaving out Spec when the change has no ticket.
+2. Assign one reviewer to Logic and Concurrency, one to State, one to
+   Lifecycle, one to Regression, and one to the Contract axes. Leave
+   out Spec when the change has no ticket. Run as many reviewers in
+   parallel as the harness supports.
 3. If the reviewers report no findings, go to step 7. Otherwise, spawn
    one verifier with the Evidence and Verify sections copied verbatim,
    the review target, and every finding as its line, trigger, and
