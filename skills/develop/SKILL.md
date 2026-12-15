@@ -73,4 +73,5 @@ otherwise. Report briefly; the reviews will change this code, and `close`
 teaches it once they have. Give the outcomes with their saved excerpts.
 Explain what no run could show and why. For each decision only the user
 can make, recommend the option that leaves the best code. End with the
-next step: review the change with shape, then correctness, then close it.
+next step: review the change with `/shape`, then `/correctness`, then `/close`
+it.
