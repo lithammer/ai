@@ -1,6 +1,6 @@
 ---
 name: correctness
-description: Review a working change for defects (logic, state, lifecycle, concurrency, regression) and for drift from its ticket, docs, and rules, then apply what you accept.
+description: Review a working change for defects (logic, state, lifecycle, concurrency, regression, environment) and for drift from its ticket, docs, and rules, then apply what you accept.
 disable-model-invocation: true
 argument-hint: "[target]"
 ---
@@ -13,9 +13,9 @@ argument-hint: "[target]"
    with the default branch, plus uncommitted changes, unless the
    invocation names another target.
 2. Assign one reviewer to Logic and Concurrency, one to State, one to
-   Lifecycle, one to Regression, and one to the Contract axes. Leave
-   out Spec when the change has no ticket. Run as many reviewers in
-   parallel as the harness supports.
+   Lifecycle, one to Regression, one to Environment, and one to the
+   Contract axes. Leave out Spec when the change has no ticket. Run as
+   many reviewers in parallel as the harness supports.
 3. If the reviewers report no findings, go to step 7. Otherwise, spawn
    one verifier with the Evidence and Verify sections copied verbatim,
    the review target, and every finding as its line, trigger, and
@@ -26,13 +26,14 @@ argument-hint: "[target]"
 5. Apply each confirmed Contradictions finding whose fix changes only a
    comment, docstring, doc, or example to match what the code does.
 6. Present each other merged finding with its triggers and failure, the
-   fix you would apply, any fact it depends on, whether it is
-   pre-existing, and your recommendation with its reason, and wait for
-   the person to accept or decline it. Open each with one case in the
-   person's words: what someone does, what happens now, and what the
-   fix changes. Show a fix that sets a product rule as a table of its
-   cases against the sides it touches, each case run until the state
-   stops changing.
+   fix you would apply, any fact it depends on and, for a platform
+   fact, the run on the machine the change ships to that settles it,
+   whether it is pre-existing, and your recommendation with its
+   reason, and wait for the person to accept or decline it. Open each
+   with one case in the person's words: what someone does, what happens
+   now, and what the fix changes. Show a fix that sets a product rule
+   as a table of its cases against the sides it touches, each case run
+   until the state stops changing.
    List the refuted ones in a line each with the code the verifier
    cites, so the person can overrule it. Apply the accepted ones; for
    each rule a fix replaces, find every comment, doc, and message that
@@ -72,9 +73,13 @@ existing on a path the changed code runs, or when the code misses an
 outcome its ticket asks for or breaks a written rule that governs it,
 and cite the line that does. For a pre-existing defect, cite the changed
 line that reaches it and mark it pre-existing. Trace the trigger through
-callers, guards, types, and configuration before you report it; a guard
-that rules it out refutes it. A defect that another defect hides today
-still counts; it depends on that fix.
+callers, guards, types, and configuration before you report it; only a
+guard in the code or its configuration that rules it out refutes it.
+What notes, memory, evidence files, and earlier reports claim is
+hearsay: a lead to follow until the code or a run settles it. A
+candidate you doubt but cannot rule out depends on the fact you would
+need; report it with that fact. A defect that another defect hides
+today still counts; it depends on that fix.
 
 ## Behavior
 
@@ -130,6 +135,20 @@ guard, an order, a window, a side effect, a retry) and find where the
 new code enforces it again. Respect Chesterton's fence: a guarantee
 nobody wrote down still counts.
 
+### Environment
+
+What does the change require of the machines it runs on, and does each
+one provide it? Name every implicit dependency the changed code takes
+on: a binary, a library, a kernel feature, a permission or capability,
+a security profile, a mount, a network route, an environment variable,
+a resource limit. Trace each one from where the code requires it to the
+image, manifest, or config line that provides it, on every machine the
+change ships to: CI, production, and a developer's machine where the
+docs send people. A platform default that no file in the repository
+sets is a requirement nobody wrote down; report it as depends on that
+platform fact. This is the works-on-my-machine class: code that passes
+where it was written and fails where it runs.
+
 ## Contract
 
 ### Spec
@@ -180,6 +199,9 @@ causes the failure, keeping every trigger. Trace each mechanism once. If
 the trace does not settle a fact you can check by running the code, reuse
 any output that exercises it or run one repro for the group that covers
 the unresolved triggers. Run only the checks needed to settle those facts.
+A run settles a fact for the machine it ran on. A stand-in, such as a
+local container in place of a production pod, settles only what it
+shares with production, by dev/prod parity; the rest stays depends.
 Give each finding its own verdict after checking its cited line, callers,
 guards, types, and configuration:
 
@@ -191,5 +213,4 @@ guards, types, and configuration:
   old code that had the same defect on a path no changed line reaches,
   or say that it names no failure.
 
-Refute only by citing code. A finding you doubt but cannot rule out
-depends on the fact you would need.
+Refute only by citing code.

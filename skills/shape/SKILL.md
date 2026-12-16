@@ -51,7 +51,9 @@ callers and neighbors the diff leaves untouched. A finding is the gap
 between the diff and that draft, and the draft is its evidence. Show
 that the draft preserves behavior against callers and tests, and name
 the concrete cost of the gap: what a maintainer must hold in mind, keep
-in sync, or work around. Line count alone is not a cost.
+in sync, or work around. Line count alone is not a cost. What notes,
+memory, evidence files, and earlier reports claim is hearsay: a lead to
+follow until the code, its tests, or a run settles it.
 
 ## Where
 
