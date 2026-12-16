@@ -4,8 +4,10 @@
     guard-probe --file src/main.ts --old ' && !disputed && ' --new ' && ' \\
         --expect 'rejected report' -- npx vitest run src/cycle.spec.ts
 
-Probes run one at a time: a second probe waits for the first, since each one's
-test would otherwise run against the other's mutant.
+Probes in the same Git worktree run one at a time so their tests cannot
+see each other's mutations. Outside Git, probes share a lock per directory.
+If the file changes during a probe, inspect the saved original before
+removing the recovery marker.
 
 Pass --expect to identify the failing test or assertion. When piping test
 output, preserve the command's exit status with pipefail:
@@ -39,16 +41,21 @@ FAILURE_LINE = re.compile(r"fail|error|×|✗|✘", re.IGNORECASE)
 
 def main() -> int:
     args = parse_args()
-    MARKERS.mkdir(parents=True, exist_ok=True)
+    target = Path(args.file).resolve()
+    root = next((p for p in target.parents if (p / ".git").exists()), target.parent)
+    directory = MARKERS / hashlib.sha256(os.fsencode(root)).hexdigest()
+    directory.mkdir(parents=True, exist_ok=True)
+    marker = directory / "pending.json"
     # The kernel frees the lock when its holder dies; a marker found under it is stale.
-    lock = (MARKERS / "lock").open("w")
+    lock = (directory / "lock").open("w")
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         print("guard-probe: waiting for another probe to finish", file=sys.stderr)
         fcntl.flock(lock, fcntl.LOCK_EX)
-    recover_leftovers()
-    target = Path(args.file).resolve()
+    if marker.exists():
+        restore(marker)
+        print(f"guard-probe: recovered interrupted probe in {root}", file=sys.stderr)
     original = target.read_bytes()
     text = original.decode("utf-8")
     if (count := text.count(args.old)) != 1:
@@ -62,20 +69,25 @@ def main() -> int:
             2, "baseline red: the command fails without the mutant", baseline.stdout
         )
 
-    marker = write_marker(target, original)
+    if target.resolve() != target or target.read_bytes() != original:
+        return report(2, f"{target} changed during the baseline; no mutation applied")
+    mutant = text.replace(args.old, args.new).encode("utf-8")
+    saved = {
+        "path": str(target),
+        "original": text,
+        "mutant": hashlib.sha256(mutant).hexdigest(),
+    }
+    # Publish a complete marker before touching the target, even under SIGKILL.
+    pending = marker.with_suffix(".tmp")
+    pending.write_text(json.dumps(saved), encoding="utf-8")
+    pending.replace(marker)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     signal.signal(signal.SIGHUP, lambda *_: sys.exit(129))
     try:
-        target.write_text(text.replace(args.old, args.new), encoding="utf-8")
+        target.write_bytes(mutant)
         mutated = run(args.command)
     finally:
-        target.write_bytes(original)
-        marker.unlink()
-    if (
-        hashlib.sha256(target.read_bytes()).digest()
-        != hashlib.sha256(original).digest()
-    ):
-        return report(2, f"{args.file} did not restore; check it by hand")
+        restore(marker)
 
     failures = [
         line for line in mutated.stdout.splitlines() if FAILURE_LINE.search(line)
@@ -141,23 +153,23 @@ def run(command: list[str]) -> subprocess.CompletedProcess[str]:
     return result
 
 
-def write_marker(target: Path, original: bytes) -> Path:
-    marker = MARKERS / (hashlib.sha256(str(target).encode()).hexdigest()[:16] + ".json")
-    marker.write_text(
-        json.dumps({"path": str(target), "original": original.decode("utf-8")})
-    )
-    return marker
-
-
-def recover_leftovers() -> None:
-    for marker in MARKERS.glob("*.json"):
-        saved = json.loads(marker.read_text())
-        Path(saved["path"]).write_text(saved["original"], encoding="utf-8")
-        marker.unlink()
-        print(
-            f"guard-probe: restored {saved['path']} from a probe that was killed",
-            file=sys.stderr,
-        )
+def restore(marker: Path) -> None:
+    saved = json.loads(marker.read_text(encoding="utf-8"))
+    target = Path(saved["path"])
+    original = saved["original"].encode("utf-8")
+    try:
+        if target.resolve() != target:
+            raise OSError("path now resolves elsewhere")
+        current = target.read_bytes()
+        if current != original:
+            if hashlib.sha256(current).hexdigest() != saved["mutant"]:
+                raise OSError("file changed outside the probe")
+            target.write_bytes(original)
+            if target.read_bytes() != original:
+                raise OSError("restored bytes differ")
+    except OSError as err:
+        sys.exit(report(2, f"check {target} by hand ({err}); original in {marker}"))
+    marker.unlink()
 
 
 def report(code: int, verdict: str, detail: str = "") -> int:
