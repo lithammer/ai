@@ -87,8 +87,9 @@ proposals.
 
 ## 5. Keep the chosen tests
 
-When the user picks tests, write them. If you extend a test, check that
-it still proves each behavior it covered before the edit. Use **Prove**
-in `test-audit` to replay each proposal's mutations and any original ones.
-Confirm that the retained tests catch each mutation and pass again once
-you restore production code.
+When the user picks tests, write them. Before extending a test, list the
+behaviors it already proves.
+
+For each new or existing behavior, break it in production code and
+confirm the retained test fails for that reason. Reuse recorded mutations
+where available. Restore production code and confirm the tests pass.

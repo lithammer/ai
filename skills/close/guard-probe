@@ -4,10 +4,9 @@
     guard-probe --file src/main.ts --old ' && !disputed && ' --new ' && ' \\
         --expect 'rejected report' -- npx vitest run src/cycle.spec.ts
 
-Probes in the same Git worktree run one at a time so their tests cannot
-see each other's mutations. Outside Git, probes share a lock per directory.
-If the file changes during a probe, inspect the saved original before
-removing the recovery marker.
+Probes run one at a time per Git worktree, or per directory outside Git.
+If restoration conflicts with another edit, reconcile the file with the
+saved original before removing the recovery marker.
 
 Pass --expect to identify the failing test or assertion. When piping test
 output, preserve the command's exit status with pipefail:
