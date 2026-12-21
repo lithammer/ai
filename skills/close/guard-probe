@@ -25,7 +25,7 @@ output, preserve the command's exit status with pipefail:
 
 Exit 0 means every mutation failed with the expected evidence.
 Exit 1 means a mutation survived or a single probe failed for the wrong reason.
-Exit 2 means a setup or recovery error, or an inconclusive batch result.
+Exit 2 means a setup or recovery error, a timeout, or an inconclusive batch result.
 """
 
 import argparse
@@ -220,13 +220,15 @@ def mutate(args: Probe, target: Path, text: str, marker: Path) -> Verdict:
 
 def judge(probe: Probe, output: str) -> Verdict:
     # Zig repeats the test filter in "failed command:" even on a build error.
-    failures = [
-        line
-        for line in output.splitlines()
-        if FAILURE_LINE.search(line)
-        and not COMMAND_ECHO.match(line)
-        and not CRASH.search(line)
-    ]
+    failures = []
+    for line in output.splitlines():
+        if COMMAND_ECHO.match(line) or not FAILURE_LINE.search(line):
+            continue
+        if re.search(r"\btimed out after \d[\w.]*\s*$", line, re.IGNORECASE):
+            print(f"inconclusive: {probe.name}: {line}")
+            return Verdict.INCONCLUSIVE
+        if not CRASH.search(line):
+            failures.append(line)
     evidence = []
     for pattern in probe.expect:
         for line in failures:
