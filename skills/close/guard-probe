@@ -1,8 +1,19 @@
 #!/usr/bin/env python3
-"""Show that a test guards one piece of code: mutate it, run the test, restore it.
+"""Mutate one guard at a time, run its tests and restore the file.
 
     guard-probe --file src/main.ts --old ' && !disputed && ' --new ' && ' \\
         --expect 'rejected report' -- npx vitest run src/cycle.spec.ts
+
+    guard-probe --batch mutations.json
+
+Use a nonempty JSON array. Paths and commands start in the working directory.
+Each distinct command runs once on the original code before its first mutation.
+
+    [{"file":"src/main.ts", "old":" && !disputed", "new":"",
+      "expect":["rejected report"], "command":["npx","vitest","run"],
+      "label":"disputed report"}]
+
+Only label is optional. Treat batch files as executable code.
 
 Probes run one at a time per Git worktree, or per directory outside Git.
 If restoration conflicts with another edit, reconcile the file with the
@@ -12,10 +23,9 @@ Pass --expect to identify the failing test or assertion. When piping test
 output, preserve the command's exit status with pipefail:
 `-- bash -o pipefail -c 'zig build test 2>&1 | cat'`.
 
-Exit 0: killed (the command failed, and every --expect pattern names a failure).
-Exit 1: the command passed or failed without the expected evidence.
-Exit 2: the probe proves nothing: baseline red, --old not found exactly once,
-        or the file did not restore.
+Exit 0 means every mutation failed with the expected evidence.
+Exit 1 means a mutation survived or a single probe failed for the wrong reason.
+Exit 2 means a setup or recovery error, or an inconclusive batch result.
 """
 
 import argparse
@@ -28,6 +38,10 @@ import signal
 import subprocess
 import sys
 import tempfile
+from collections import Counter
+from contextlib import ExitStack
+from dataclasses import dataclass
+from enum import Enum, auto
 from pathlib import Path
 
 # A probe killed by SIGKILL skips its finally block; the next one restores from here.
@@ -42,15 +56,93 @@ CRASH = re.compile(
 FAILURE_LINE = re.compile(r"fail|error|×|✗|✘", re.IGNORECASE)
 
 
+@dataclass
+class Probe:
+    file: str
+    old: str
+    new: str
+    expect: list[str]
+    command: list[str]
+    label: str | None = None
+
+    @property
+    def name(self) -> str:
+        return self.label or f"{self.old.strip()!r} -> {self.new.strip()!r}"
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.file, str) or not self.file:
+            raise ValueError("give a file path")
+        if (
+            not isinstance(self.old, str)
+            or not self.old
+            or not isinstance(self.new, str)
+        ):
+            raise ValueError("give nonempty old text and a replacement string")
+        if self.old == self.new:
+            raise ValueError("old and new must differ")
+        if self.label is not None and not isinstance(self.label, str):
+            raise ValueError("label must be a string")
+        if not strings(self.command) or not self.command[0]:
+            raise ValueError("give the test command as an argument list")
+        if not strings(self.expect) or any(not p.strip() for p in self.expect):
+            raise ValueError("expect must list nonempty failure patterns")
+        for pattern in self.expect:
+            re.compile(pattern)
+
+
+def strings(value: object) -> bool:
+    return (
+        isinstance(value, list)
+        and bool(value)
+        and all(isinstance(s, str) for s in value)
+    )
+
+
+class Verdict(Enum):
+    KILLED = auto()
+    SURVIVED = auto()
+    INCONCLUSIVE = auto()
+    WRONG_FAILURE = auto()
+
+
 def main() -> int:
-    args = parse_args()
-    target = Path(args.file).resolve()
-    root = next((p for p in target.parents if (p / ".git").exists()), target.parent)
+    probes, batch = parse_args()
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    signal.signal(signal.SIGHUP, lambda *_: sys.exit(129))
+    try:
+        with ExitStack() as stack:
+            targets = [Path(p.file).resolve() for p in probes]
+            # Acquire locks in the same order even for overlapping batches.
+            roots = sorted({worktree(t) for t in targets})
+            markers = {root: lock_worktree(root, stack) for root in roots}
+            results = exercise(probes, targets, markers)
+    except (OSError, ValueError) as err:
+        print(f"guard-probe: {err}", file=sys.stderr)
+        return 2
+
+    if not batch and results[Verdict.WRONG_FAILURE]:
+        return 1
+    results[Verdict.INCONCLUSIVE] += results[Verdict.WRONG_FAILURE]
+    if batch:
+        print(
+            f"{results[Verdict.KILLED]} killed, {results[Verdict.SURVIVED]} survived, "
+            f"{results[Verdict.INCONCLUSIVE]} inconclusive"
+        )
+    if results[Verdict.INCONCLUSIVE]:
+        return 2
+    return int(bool(results[Verdict.SURVIVED]))
+
+
+def worktree(target: Path) -> Path:
+    return next((p for p in target.parents if (p / ".git").exists()), target.parent)
+
+
+def lock_worktree(root: Path, stack: ExitStack) -> Path:
     directory = MARKERS / hashlib.sha256(os.fsencode(root)).hexdigest()
     directory.mkdir(parents=True, exist_ok=True)
     marker = directory / "pending.json"
     # The kernel frees the lock when its holder dies; a marker found under it is stale.
-    lock = (directory / "lock").open("w")
+    lock = stack.enter_context((directory / "lock").open("w"))
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
@@ -59,21 +151,48 @@ def main() -> int:
     if marker.exists():
         restore(marker)
         print(f"guard-probe: recovered interrupted probe in {root}", file=sys.stderr)
-    original = target.read_bytes()
-    text = original.decode("utf-8")
-    if (count := text.count(args.old)) != 1:
-        return report(
-            2, f"--old occurs {count} times in {args.file}; it must occur once"
-        )
+    return marker
 
-    baseline = run(args.command)
-    if baseline.returncode != 0:
-        return report(
-            2, "baseline red: the command fails without the mutant", baseline.stdout
-        )
 
-    if target.resolve() != target or target.read_bytes() != original:
-        return report(2, f"{target} changed during the baseline; no mutation applied")
+def exercise(
+    probes: list[Probe], targets: list[Path], markers: dict[Path, Path]
+) -> Counter[Verdict]:
+    originals = {t: t.read_bytes() for t in set(targets)}
+    baselines = {}
+    results: Counter[Verdict] = Counter()
+    for i, (probe, target) in enumerate(zip(probes, targets, strict=True), 1):
+        if len(probes) > 1:
+            print(f"[{i}/{len(probes)}] {target}", flush=True)
+        text = originals[target].decode("utf-8")
+        count = text.count(probe.old)
+        if count != 1:
+            print(f"inconclusive: {probe.name}: expected one match, found {count}")
+            results[Verdict.INCONCLUSIVE] += 1
+            continue
+        key = tuple(probe.command)
+        if key not in baselines:
+            baseline = run(probe.command)
+            baselines[key] = baseline.returncode == 0
+            if baseline.returncode:
+                print(baseline.stdout[-4000:])
+        if not baselines[key]:
+            print(f"inconclusive: {probe.name}: baseline red")
+            results[Verdict.INCONCLUSIVE] += 1
+            continue
+        check_unchanged(originals)
+        outcome = mutate(probe, target, text, markers[worktree(target)])
+        results[outcome] += 1
+    check_unchanged(originals)
+    return results
+
+
+def check_unchanged(originals: dict[Path, bytes]) -> None:
+    for path, original in originals.items():
+        if path.resolve() != path or path.read_bytes() != original:
+            raise ValueError(f"{path} changed since baseline setup, stopping")
+
+
+def mutate(args: Probe, target: Path, text: str, marker: Path) -> Verdict:
     mutant = text.replace(args.old, args.new).encode("utf-8")
     saved = {
         "path": str(target),
@@ -84,25 +203,22 @@ def main() -> int:
     pending = marker.with_suffix(".tmp")
     pending.write_text(json.dumps(saved), encoding="utf-8")
     pending.replace(marker)
-    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
-    signal.signal(signal.SIGHUP, lambda *_: sys.exit(129))
     try:
         target.write_bytes(mutant)
         mutated = run(args.command)
     finally:
         restore(marker)
 
-    label = args.label or f"{args.old.strip()!r} -> {args.new.strip()!r}"
     if mutated.returncode == 0:
-        return report(1, f"SURVIVED: {label}")
+        print(f"SURVIVED: {args.name}")
+        return Verdict.SURVIVED
     if mutated.returncode < 0:
-        return report(
-            2, f"{label}: test command died from signal {-mutated.returncode}"
-        )
-    return judge(label, args.expect, mutated.stdout)
+        print(f"inconclusive: {args.name}: signal {-mutated.returncode}")
+        return Verdict.INCONCLUSIVE
+    return judge(args, mutated.stdout)
 
 
-def judge(label: str, patterns: list[str], output: str) -> int:
+def judge(probe: Probe, output: str) -> Verdict:
     # Zig repeats the test filter in "failed command:" even on a build error.
     failures = [
         line
@@ -112,15 +228,20 @@ def judge(label: str, patterns: list[str], output: str) -> int:
         and not CRASH.search(line)
     ]
     evidence = []
-    for pattern in patterns:
+    for pattern in probe.expect:
         for line in failures:
             if match := re.search(pattern, line):
                 evidence.append(excerpt(line, match))
                 break
         else:
-            return report(1, f"{label}: no failure matches {pattern!r}", output)
-    print(f"killed: {label}", *dict.fromkeys(evidence), sep="\n")
-    return 0
+            print(
+                f"inconclusive: {probe.name}: no failure matches {pattern!r}",
+                output[-4000:],
+                sep="\n",
+            )
+            return Verdict.WRONG_FAILURE
+    print(f"killed: {probe.name}", *dict.fromkeys(evidence), sep="\n")
+    return Verdict.KILLED
 
 
 def excerpt(line: str, match: re.Match[str]) -> str:
@@ -130,37 +251,48 @@ def excerpt(line: str, match: re.Match[str]) -> str:
     return ("…" if start else "") + line[start:end] + ("…" if end < len(line) else "")
 
 
-def parse_args() -> argparse.Namespace:
+def parse_args() -> tuple[list[Probe], bool]:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("--file", required=True)
-    parser.add_argument(
-        "--old", required=True, help="text to replace; must occur exactly once"
-    )
-    parser.add_argument("--new", required=True, help="replacement; empty deletes --old")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--file")
+    mode.add_argument("--batch", type=Path, metavar="JSON")
+    parser.add_argument("--old", help="text to replace; must occur exactly once")
+    parser.add_argument("--new", help="replacement; empty deletes --old")
     parser.add_argument(
         "--expect",
         action="append",
-        required=True,
         help="regex a failure line (one holding fail, error, ×, ✗, or ✘, any case) "
         "must match; repeatable",
     )
     parser.add_argument("--label", help="name for the mutant in the verdict")
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
-    if any(not pattern.strip() for pattern in args.expect):
-        parser.error("--expect must name a nonempty failure pattern")
-    for pattern in args.expect:
-        try:
-            re.compile(pattern)
-        except re.error as err:
-            parser.error(f"invalid --expect {pattern!r}: {err}")
+    batch = vars(args).pop("batch")
     if args.command[:1] == ["--"]:
         args.command = args.command[1:]
-    if not args.command:
-        parser.error("give the test command after --")
-    return args
+    try:
+        if batch is None:
+            return [Probe(**vars(args))], False
+        if args.command or any(
+            v is not None for k, v in vars(args).items() if k != "command"
+        ):
+            parser.error("--batch takes no single-probe arguments")
+        rows = json.loads(batch.read_text(encoding="utf-8"))
+        if not isinstance(rows, list) or not rows:
+            parser.error("--batch requires a nonempty JSON array")
+        probes = []
+        for i, row in enumerate(rows, 1):
+            if not isinstance(row, dict):
+                parser.error(f"mutation {i}: expected a JSON object")
+            try:
+                probes.append(Probe(**row))
+            except (TypeError, ValueError, re.error) as err:
+                parser.error(f"mutation {i}: {err}")
+        return probes, True
+    except (OSError, TypeError, ValueError, re.error) as err:
+        parser.error(str(err))
 
 
 def run(command: list[str]) -> subprocess.CompletedProcess[str]:
@@ -190,15 +322,8 @@ def restore(marker: Path) -> None:
             if target.read_bytes() != original:
                 raise OSError("restored bytes differ")
     except OSError as err:
-        sys.exit(report(2, f"check {target} by hand ({err}); original in {marker}"))
+        raise OSError(f"check {target} by hand ({err}), original in {marker}") from err
     marker.unlink()
-
-
-def report(code: int, verdict: str, detail: str = "") -> int:
-    print(verdict)
-    if detail:
-        print(detail[-4000:])
-    return code
 
 
 if __name__ == "__main__":

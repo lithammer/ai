@@ -27,8 +27,11 @@ the runs the session holds. For an outcome without one, take one scenario
 that a plausible mistake turns red, with its expected result from the
 outcomes, reviewed examples, or a trusted reference. For a fix, show it
 red on the base first. Where the fix rests on several guards, show each
-one red in place with `guard-probe` from this skill's directory (`--help`
-for usage). Match the failing test or assertion with `--expect`.
+one red in place with `guard-probe` from this skill's directory. Match the
+failing test or assertion with `--expect`. Use `--batch` to run one baseline
+per distinct test command across several mutations. See `--help` for the
+JSON format.
+
 If the test still passes after breaking the guard, report whether the
 guard is dead code or protects an untested contract.
 
