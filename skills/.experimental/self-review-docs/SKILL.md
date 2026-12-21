@@ -3,9 +3,10 @@ name: self-review-docs
 description: Use when drafting or editing project prose — README, ADR, guide, runbook, changelog — so the result reads like a human wrote it for a reader arriving cold.
 ---
 
-Review the prose you just wrote, in the scope the user specified. Fix what you
-find and touch nothing outside it. Code comments and docstrings are covered
-elsewhere; this skill is for prose files.
+Write toward the targets below as you draft or edit, then check the document
+against them before you hand it back. Change nothing outside that document, or
+outside the scope the user names when they start this skill by hand. Code
+comments and docstrings are covered elsewhere; this skill is for prose files.
 
 ## Word choice
 
