@@ -35,6 +35,10 @@ MARKERS = (
     Path(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()) / "guard-probe"
 )
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
+COMMAND_ECHO = re.compile(r"^\s*(?:failed command:|command:|[$+>]\s)", re.IGNORECASE)
+CRASH = re.compile(
+    r"terminated with signal|segmentation fault|core dumped", re.IGNORECASE
+)
 FAILURE_LINE = re.compile(r"fail|error|×|✗|✘", re.IGNORECASE)
 
 
@@ -88,28 +92,42 @@ def main() -> int:
     finally:
         restore(marker)
 
-    failures = [
-        line for line in mutated.stdout.splitlines() if FAILURE_LINE.search(line)
-    ]
     label = args.label or f"{args.old.strip()!r} -> {args.new.strip()!r}"
     if mutated.returncode == 0:
         return report(1, f"SURVIVED: {label}")
-    missing = [
-        p for p in args.expect if not any(re.search(p, line) for line in failures)
-    ]
-    if missing:
+    if mutated.returncode < 0:
         return report(
-            1,
-            f"killed by the wrong test: {label}; no failure matches {missing}",
-            mutated.stdout,
+            2, f"{label}: test command died from signal {-mutated.returncode}"
         )
-    return report(0, f"killed: {label}", "\n".join(named(failures)[-10:]))
+    return judge(label, args.expect, mutated.stdout)
 
 
-def named(failures: list[str]) -> list[str]:
-    """The failure lines that name a test: runners indent the stack traces
-    under them, whose lines hold "error" too (Zig: `return error.X`)."""
-    return [line for line in failures if not line[:1].isspace()] or failures
+def judge(label: str, patterns: list[str], output: str) -> int:
+    # Zig repeats the test filter in "failed command:" even on a build error.
+    failures = [
+        line
+        for line in output.splitlines()
+        if FAILURE_LINE.search(line)
+        and not COMMAND_ECHO.match(line)
+        and not CRASH.search(line)
+    ]
+    evidence = []
+    for pattern in patterns:
+        for line in failures:
+            if match := re.search(pattern, line):
+                evidence.append(excerpt(line, match))
+                break
+        else:
+            return report(1, f"{label}: no failure matches {pattern!r}", output)
+    print(f"killed: {label}", *dict.fromkeys(evidence), sep="\n")
+    return 0
+
+
+def excerpt(line: str, match: re.Match[str]) -> str:
+    # A runner may put the whole case record on one line.
+    start = max(0, match.start() - 240)
+    end = match.end() + 240
+    return ("…" if start else "") + line[start:end] + ("…" if end < len(line) else "")
 
 
 def parse_args() -> argparse.Namespace:
@@ -133,6 +151,11 @@ def parse_args() -> argparse.Namespace:
     args = parser.parse_args()
     if any(not pattern.strip() for pattern in args.expect):
         parser.error("--expect must name a nonempty failure pattern")
+    for pattern in args.expect:
+        try:
+            re.compile(pattern)
+        except re.error as err:
+            parser.error(f"invalid --expect {pattern!r}: {err}")
     if args.command[:1] == ["--"]:
         args.command = args.command[1:]
     if not args.command:
