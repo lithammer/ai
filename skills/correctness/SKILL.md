@@ -105,6 +105,10 @@ after a multi-step update but not between its steps; find who reads it
 there. Where data has a single source of truth, find the copies, caches,
 and derived values the change lets drift from it.
 
+Where the change reuses saved state, take the cross-product of
+starting states and invalidating events. Trace each reachable pair
+through the next read. Which work must still run?
+
 ### Lifecycle
 
 What does the change start, hold, schedule, or store, and when does each
