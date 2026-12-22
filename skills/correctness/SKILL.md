@@ -52,6 +52,10 @@ the Contract reviewer the path of the user-level instruction file your
 harness loads. Give every reviewer each ruling the person already made
 on this change, as they made it. Add nothing of your own reading.
 
+Give every reviewer and the verifier a file outside the repository for
+its full report, since a long final message is cut off. Read the file, not
+the message.
+
 Draft each fix where the defect's cause lives, and recommend toward the
 best result the change can leave behind. Accept a fix that keeps the
 changed behavior correct for the long run, wherever its lines fall;

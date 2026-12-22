@@ -32,6 +32,9 @@ Give every reviewer the Scope, Evidence, and Report sections and its own
 axis sections, copied verbatim, plus the review target and the ticket.
 Add nothing of your own reading.
 
+Give every reviewer a file outside the repository for its full report,
+since a long final message is cut off. Read the file, not the message.
+
 Recommend toward the best code the change can leave behind. Accept a
 finding whose draft makes the code the change works on easier to
 maintain, wherever its lines fall; when in doubt, accept.
