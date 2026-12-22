@@ -15,7 +15,7 @@ description: Create a draft or ready-for-review PR for the current branch. Use w
    changed. Capture missing evidence now or explain why you couldn't.
 3. Write the title and description using the guidance below.
 4. Read the description as a teammate about to review the diff. Keep the
-   outcome, the visual, the evidence, and what the review must settle; cut
+   outcome, the visual, the evidence, and any decision still open; cut
    prose that narrates the implementation or explains what the changed code or
    documents already say.
 5. If asked only for a description, return the title and body without changing
@@ -46,8 +46,9 @@ already exists. Pick the smallest view that gives the overview, and keep only
 the calls, files, and states it needs. Leave it out when the change has no
 shape to show, such as a one-line fix.
 
-Then name any decision the review must settle, such as a change that cannot
-be rolled back.
+Then name any decision still open, such as whether to ship a change that
+cannot be rolled back. One already ruled on is a fact for the `<details>`
+block.
 
 Answer what a reviewer, or someone tracing this change later, would ask
 first: how do you know it works? Show what you would show a teammate at
