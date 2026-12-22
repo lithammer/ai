@@ -65,6 +65,11 @@ usual sign. Trace the problem to its cause and name the change there,
 even where the ticket planned another approach: a ticket's plan is a
 first sketch, written before anyone dug in.
 
+A written rule is a sketch too. Where the change works around one, find
+why the rule exists: what breaks without it. When that cannot happen
+here, or nobody can say, the rule is the finding, and the counter-draft
+narrows or deletes it.
+
 ### Ownership
 
 Does each responsibility the change adds or moves live in the module
