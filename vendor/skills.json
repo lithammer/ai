@@ -14,7 +14,7 @@
     "mattpocock-skills": {
       "url": "https://github.com/mattpocock/skills.git",
       "branch": "main",
-      "revision": "3e16bfae7f8810fc16e49adce5e7fe0773c79762"
+      "revision": "6634aff3416b6cd9cc6ac825ab68349096ff35eb"
     }
   },
   "skills": {
@@ -28,8 +28,8 @@
       "patches": [
         "vendor/patches/ask-matt.patch"
       ],
-      "recipeSha256": "bc128e25ae4d5e6bff8142bc2d59ae8ae97571e45b1c37b6c317781e57126157",
-      "outputSha256": "9bd11c9eae472d79bbd8a0a76581267f5dd200e5a5e59c5a90c782ed80ed1bcf"
+      "recipeSha256": "ec5dca010d691b17fe7c72aa1eb0464cdf397609fe146059b11a0039ae68ade9",
+      "outputSha256": "bc5d1e8ecf6bf29525046964c2306d95785890c9a6584dbbb999af56bed227b0"
     },
     "implement": {
       "repository": "mattpocock-skills",
@@ -37,14 +37,14 @@
       "patches": [
         "vendor/patches/implement.patch"
       ],
-      "recipeSha256": "ffb192bfa79595e353c7dbc1c7fe7d936071901e5eb900b408eda5cecb117eeb",
-      "outputSha256": "ad4d34128f387275c44041e5ecb3fe1523fd2bbb5b77afd0251ba270f3317ffd"
+      "recipeSha256": "5b2dc6851ea4f689f5679d5027e083a62e557d85261bd35c8b5c20c0285d6ecc",
+      "outputSha256": "adb8494747055356cedfc20a82531ed3b9d5c0c0169d7e9f093f0106bdc026b9"
     },
     "implement-review": {
       "repository": "mattpocock-skills",
       "source": "skills/engineering/code-review",
-      "recipeSha256": "579636e407cb23b114aa396191d377971c5b24a760ceb9ab079d3ad6d745f45f",
-      "outputSha256": "dd90dea44e37a0f6f586c9fe8a1f21f183d18dd34b31e454238207a883010da5"
+      "recipeSha256": "bd74f0ea18c9c9d59bd4353bf82dccce4d2409bb17d6b7a4956758b3c12a2d27",
+      "outputSha256": "0f6d267503426867a18f220acf1da2d8be67e45848c4114e9b800db10e9addd6"
     },
     "implement-spec": {
       "repository": "mattpocock-skills",
@@ -52,7 +52,7 @@
       "patches": [
         "vendor/patches/implement-spec.patch"
       ],
-      "recipeSha256": "704577bbfe69becaca07dd00632ed77f9824696301d876cb91c54ba8467cf08e",
+      "recipeSha256": "52c19d79fc5b8a698562e5829b4a4eaebd5798c74306762b4a93e19cd6aee27e",
       "outputSha256": "2f8be9b63d0c5e1ada1aa4f4ef6c56bb7e1ab7e634969c238a8d99621fa157eb"
     },
     "self-review": {
@@ -74,8 +74,8 @@
       "patches": [
         "vendor/patches/tdd.patch"
       ],
-      "recipeSha256": "ab4ecd7b6a623995a7374a541b4375dc6d04fc7a4a1e7ef205c40d548ac35971",
-      "outputSha256": "974e1bd78b5be7facf8ec5e9e3bb60adb5062a2bb1b9e408935e282c69e0c519"
+      "recipeSha256": "53593ababc41dc74e148df9a6d674544cc97a0ba5f8f20db7280e5bef5171bbf",
+      "outputSha256": "ff8728ac52b622f74c41c2f35394e3a3b4b27c192274df6f908a2c0bd3e52a7d"
     },
     "zero-tech-debt": {
       "repository": "jnsahaj-skills",
