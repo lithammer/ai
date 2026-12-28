@@ -54,6 +54,13 @@ CRASH = re.compile(
     r"terminated with signal|segmentation fault|core dumped", re.IGNORECASE
 )
 FAILURE_LINE = re.compile(r"fail|error|×|✗|✘", re.IGNORECASE)
+# Zig, Clang, and GCC; then rustc; then tsc.
+COMPILE_ERROR = re.compile(
+    r"^\s*(?:\S.*?:\d+:\d+: (?:fatal )?error:"
+    r"|error(?:\[E\d+\])?: (?:could not compile|\d+ compilation errors)"
+    r"|error\[E\d+\]:"
+    r"|\S.*?\(\d+,\d+\): error TS\d+:)"
+)
 
 
 @dataclass
@@ -222,6 +229,10 @@ def judge(probe: Probe, output: str) -> Verdict:
     # Zig repeats the test filter in "failed command:" even on a build error.
     failures = []
     for line in output.splitlines():
+        # The tests did not run, so a failure line proves no guard.
+        if COMPILE_ERROR.match(line):
+            print(f"inconclusive: {probe.name}: does not compile", line, sep="\n")
+            return Verdict.INCONCLUSIVE
         if COMMAND_ECHO.match(line) or not FAILURE_LINE.search(line):
             continue
         if re.search(r"\btimed out after \d[\w.]*\s*$", line, re.IGNORECASE):
