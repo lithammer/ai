@@ -19,8 +19,11 @@ Probes run one at a time per Git worktree, or per directory outside Git.
 If restoration conflicts with another edit, reconcile the file with the
 saved original before removing the recovery marker.
 
-Pass --expect to identify the failing test or assertion. When piping test
-output, preserve the command's exit status with pipefail:
+Pass --expect to identify the failing test or assertion. For a guard whose
+loss crashes the test, match the panic's message: the line that names the
+crashed test does not say why it crashed.
+
+When piping test output, preserve the command's exit status with pipefail:
 `-- bash -o pipefail -c 'zig build test 2>&1 | cat'`.
 
 Exit 0 means every mutation failed with the expected evidence.
@@ -53,7 +56,7 @@ COMMAND_ECHO = re.compile(r"^\s*(?:failed command:|command:|[$+>]\s)", re.IGNORE
 CRASH = re.compile(
     r"terminated with signal|segmentation fault|core dumped", re.IGNORECASE
 )
-FAILURE_LINE = re.compile(r"fail|error|×|✗|✘", re.IGNORECASE)
+FAILURE_LINE = re.compile(r"fail|error|panic|×|✗|✘", re.IGNORECASE)
 # Zig, Clang, and GCC; then rustc; then tsc.
 COMPILE_ERROR = re.compile(
     r"^\s*(?:\S.*?:\d+:\d+: (?:fatal )?error:"
@@ -228,6 +231,7 @@ def mutate(args: Probe, target: Path, text: str, marker: Path) -> Verdict:
 def judge(probe: Probe, output: str) -> Verdict:
     # Zig repeats the test filter in "failed command:" even on a build error.
     failures = []
+    crashes = []
     for line in output.splitlines():
         # The tests did not run, so a failure line proves no guard.
         if COMPILE_ERROR.match(line):
@@ -238,8 +242,7 @@ def judge(probe: Probe, output: str) -> Verdict:
         if re.search(r"\btimed out after \d[\w.]*\s*$", line, re.IGNORECASE):
             print(f"inconclusive: {probe.name}: {line}")
             return Verdict.INCONCLUSIVE
-        if not CRASH.search(line):
-            failures.append(line)
+        (crashes if CRASH.search(line) else failures).append(line)
     evidence = []
     for pattern in probe.expect:
         for line in failures:
@@ -247,11 +250,12 @@ def judge(probe: Probe, output: str) -> Verdict:
                 evidence.append(excerpt(line, match))
                 break
         else:
-            print(
-                f"inconclusive: {probe.name}: no failure matches {pattern!r}",
-                output[-4000:],
-                sep="\n",
+            reason = (
+                f"{pattern!r} matches only a crash; match its panic message instead"
+                if any(re.search(pattern, line) for line in crashes)
+                else f"no failure matches {pattern!r}"
             )
+            print(f"inconclusive: {probe.name}: {reason}", output[-4000:], sep="\n")
             return Verdict.WRONG_FAILURE
     print(f"killed: {probe.name}", *dict.fromkeys(evidence), sep="\n")
     return Verdict.KILLED
@@ -276,8 +280,8 @@ def parse_args() -> tuple[list[Probe], bool]:
     parser.add_argument(
         "--expect",
         action="append",
-        help="regex a failure line (one holding fail, error, ×, ✗, or ✘, any case) "
-        "must match; repeatable",
+        help="regex a failure line (one holding fail, error, panic, ×, ✗, or ✘, "
+        "any case) must match; repeatable",
     )
     parser.add_argument("--label", help="name for the mutant in the verdict")
     parser.add_argument("command", nargs=argparse.REMAINDER)
